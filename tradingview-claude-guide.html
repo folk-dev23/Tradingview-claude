@@ -1,0 +1,1048 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>วิธีเชื่อม Claude กับ TradingView</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@300;400;500;600;700&family=IBM+Plex+Mono:wght@400;500&family=Space+Grotesk:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0e1a;
+    --surface: #111827;
+    --surface2: #1a2236;
+    --border: #1e2d45;
+    --accent: #00d4ff;
+    --accent2: #7c3aed;
+    --accent3: #10b981;
+    --warn: #f59e0b;
+    --danger: #ef4444;
+    --text: #e2e8f0;
+    --text-muted: #64748b;
+    --text-dim: #94a3b8;
+    --green: #10b981;
+    --yellow: #f59e0b;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'IBM Plex Sans Thai', sans-serif;
+    line-height: 1.7;
+    min-height: 100vh;
+  }
+
+  /* Grid background */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(0,212,255,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,212,255,0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .container {
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 40px 24px 80px;
+    position: relative;
+    z-index: 1;
+  }
+
+  /* Header */
+  .hero {
+    text-align: center;
+    padding: 60px 0 50px;
+    position: relative;
+  }
+
+  .hero-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: rgba(0,212,255,0.08);
+    border: 1px solid rgba(0,212,255,0.2);
+    border-radius: 100px;
+    padding: 6px 16px;
+    font-size: 12px;
+    color: var(--accent);
+    font-family: 'IBM Plex Mono', monospace;
+    letter-spacing: 0.05em;
+    margin-bottom: 24px;
+  }
+
+  .hero-badge::before {
+    content: '●';
+    color: var(--green);
+    animation: pulse 2s infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.3; }
+  }
+
+  h1 {
+    font-size: clamp(28px, 5vw, 48px);
+    font-weight: 700;
+    line-height: 1.2;
+    margin-bottom: 16px;
+    background: linear-gradient(135deg, #fff 0%, var(--accent) 60%, var(--accent2) 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .hero-sub {
+    color: var(--text-dim);
+    font-size: 16px;
+    max-width: 500px;
+    margin: 0 auto 32px;
+  }
+
+  .hero-meta {
+    display: flex;
+    justify-content: center;
+    gap: 24px;
+    flex-wrap: wrap;
+  }
+
+  .meta-tag {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+    color: var(--text-muted);
+  }
+
+  .meta-tag span { color: var(--text-dim); }
+
+  /* Method comparison */
+  .method-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    margin: 40px 0;
+  }
+
+  @media (max-width: 600px) {
+    .method-grid { grid-template-columns: 1fr; }
+  }
+
+  .method-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 24px;
+    position: relative;
+    overflow: hidden;
+    transition: border-color 0.2s;
+  }
+
+  .method-card:hover { border-color: rgba(0,212,255,0.3); }
+
+  .method-card.recommended {
+    border-color: rgba(0,212,255,0.3);
+    background: linear-gradient(135deg, rgba(0,212,255,0.05), var(--surface));
+  }
+
+  .method-card.recommended::before {
+    content: '★ แนะนำ';
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    background: var(--accent);
+    color: #000;
+    font-size: 11px;
+    font-weight: 600;
+    padding: 3px 10px;
+    border-radius: 100px;
+  }
+
+  .method-icon {
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 20px;
+    margin-bottom: 12px;
+  }
+
+  .icon-blue { background: rgba(0,212,255,0.1); }
+  .icon-purple { background: rgba(124,58,237,0.1); }
+
+  .method-card h3 {
+    font-size: 16px;
+    font-weight: 600;
+    margin-bottom: 8px;
+    color: #fff;
+  }
+
+  .method-card p {
+    font-size: 13px;
+    color: var(--text-muted);
+    margin-bottom: 16px;
+  }
+
+  .difficulty {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    padding: 4px 12px;
+    border-radius: 100px;
+  }
+
+  .easy { background: rgba(16,185,129,0.1); color: var(--green); }
+  .medium { background: rgba(245,158,11,0.1); color: var(--warn); }
+
+  /* Section */
+  .section {
+    margin: 48px 0;
+  }
+
+  .section-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 8px;
+  }
+
+  .section-num {
+    width: 32px;
+    height: 32px;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 14px;
+    font-weight: 700;
+    color: #000;
+    flex-shrink: 0;
+    font-family: 'IBM Plex Mono', monospace;
+  }
+
+  .section h2 {
+    font-size: 22px;
+    font-weight: 600;
+    color: #fff;
+  }
+
+  .section-desc {
+    color: var(--text-muted);
+    font-size: 14px;
+    margin-bottom: 24px;
+    padding-left: 44px;
+  }
+
+  /* Phase */
+  .phase {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    overflow: hidden;
+    margin-bottom: 16px;
+  }
+
+  .phase-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px 20px;
+    border-bottom: 1px solid var(--border);
+    background: var(--surface2);
+  }
+
+  .phase-title {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .phase-icon { font-size: 18px; }
+
+  .phase-name {
+    font-weight: 600;
+    color: #fff;
+    font-size: 15px;
+  }
+
+  .phase-time {
+    font-size: 12px;
+    color: var(--text-muted);
+    font-family: 'IBM Plex Mono', monospace;
+    background: rgba(255,255,255,0.05);
+    padding: 3px 10px;
+    border-radius: 100px;
+  }
+
+  .phase-body { padding: 20px; }
+
+  /* Steps */
+  .step {
+    display: flex;
+    gap: 16px;
+    margin-bottom: 24px;
+  }
+
+  .step:last-child { margin-bottom: 0; }
+
+  .step-num {
+    width: 28px;
+    height: 28px;
+    border: 1px solid var(--border);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    font-family: 'IBM Plex Mono', monospace;
+    color: var(--accent);
+    flex-shrink: 0;
+    margin-top: 2px;
+  }
+
+  .step-content { flex: 1; }
+
+  .step-title {
+    font-weight: 600;
+    color: #fff;
+    margin-bottom: 6px;
+    font-size: 15px;
+  }
+
+  .step-desc {
+    color: var(--text-dim);
+    font-size: 14px;
+    margin-bottom: 10px;
+  }
+
+  /* Code block */
+  .code-block {
+    background: #0d1117;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+    margin: 10px 0;
+  }
+
+  .code-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 14px;
+    border-bottom: 1px solid var(--border);
+    background: rgba(255,255,255,0.02);
+  }
+
+  .code-lang {
+    font-size: 11px;
+    color: var(--text-muted);
+    font-family: 'IBM Plex Mono', monospace;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+
+  .copy-btn {
+    font-size: 11px;
+    color: var(--text-muted);
+    background: none;
+    border: none;
+    cursor: pointer;
+    font-family: 'IBM Plex Mono', monospace;
+    padding: 2px 8px;
+    border-radius: 4px;
+    transition: all 0.2s;
+  }
+
+  .copy-btn:hover {
+    background: rgba(0,212,255,0.1);
+    color: var(--accent);
+  }
+
+  code {
+    display: block;
+    padding: 14px 16px;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 13px;
+    color: #a8d8ea;
+    line-height: 1.6;
+    white-space: pre-wrap;
+    word-break: break-all;
+  }
+
+  .highlight { color: var(--accent); }
+  .comment { color: var(--text-muted); }
+  .string { color: #98d4a3; }
+
+  /* Alert */
+  .alert {
+    display: flex;
+    gap: 10px;
+    padding: 12px 16px;
+    border-radius: 10px;
+    font-size: 13px;
+    margin: 10px 0;
+  }
+
+  .alert-icon { flex-shrink: 0; margin-top: 1px; }
+
+  .alert-warn {
+    background: rgba(245,158,11,0.08);
+    border: 1px solid rgba(245,158,11,0.2);
+    color: #fcd34d;
+  }
+
+  .alert-info {
+    background: rgba(0,212,255,0.06);
+    border: 1px solid rgba(0,212,255,0.15);
+    color: var(--accent);
+  }
+
+  .alert-success {
+    background: rgba(16,185,129,0.08);
+    border: 1px solid rgba(16,185,129,0.2);
+    color: #6ee7b7;
+  }
+
+  .alert-danger {
+    background: rgba(239,68,68,0.08);
+    border: 1px solid rgba(239,68,68,0.2);
+    color: #fca5a5;
+  }
+
+  /* Checklist */
+  .checklist {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .checklist li {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    font-size: 14px;
+    color: var(--text-dim);
+  }
+
+  .checklist li::before {
+    content: '✓';
+    color: var(--green);
+    font-size: 13px;
+    margin-top: 1px;
+    flex-shrink: 0;
+    font-weight: 700;
+  }
+
+  /* Prompt examples */
+  .prompt-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-top: 12px;
+  }
+
+  @media (max-width: 600px) {
+    .prompt-grid { grid-template-columns: 1fr; }
+  }
+
+  .prompt-item {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px 14px;
+    font-size: 13px;
+    color: var(--text-dim);
+    font-family: 'IBM Plex Mono', monospace;
+    cursor: pointer;
+    transition: all 0.2s;
+    position: relative;
+  }
+
+  .prompt-item:hover {
+    border-color: rgba(0,212,255,0.3);
+    color: var(--accent);
+    background: rgba(0,212,255,0.04);
+  }
+
+  .prompt-item::before {
+    content: '"';
+    color: var(--accent);
+    font-size: 16px;
+  }
+
+  .prompt-item::after {
+    content: '"';
+    color: var(--accent);
+    font-size: 16px;
+  }
+
+  /* Divider */
+  .divider {
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--border), transparent);
+    margin: 40px 0;
+  }
+
+  /* Summary table */
+  .summary-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14px;
+  }
+
+  .summary-table th {
+    background: var(--surface2);
+    padding: 12px 16px;
+    text-align: left;
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--text-muted);
+    font-family: 'IBM Plex Mono', monospace;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .summary-table td {
+    padding: 12px 16px;
+    border-bottom: 1px solid rgba(255,255,255,0.04);
+    color: var(--text-dim);
+  }
+
+  .summary-table tr:last-child td {
+    border-bottom: none;
+    font-weight: 600;
+    color: #fff;
+  }
+
+  .summary-table tr:last-child { background: rgba(0,212,255,0.04); }
+
+  /* Footer */
+  .footer {
+    text-align: center;
+    padding: 40px 0 0;
+    color: var(--text-muted);
+    font-size: 13px;
+    border-top: 1px solid var(--border);
+  }
+
+  .footer a {
+    color: var(--accent);
+    text-decoration: none;
+  }
+
+  .tag-row {
+    display: flex;
+    justify-content: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-top: 16px;
+  }
+
+  .tag {
+    font-size: 11px;
+    padding: 4px 10px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 100px;
+    color: var(--text-muted);
+    font-family: 'IBM Plex Mono', monospace;
+  }
+
+  /* Pro tip */
+  .pro-tip {
+    background: linear-gradient(135deg, rgba(124,58,237,0.08), rgba(0,212,255,0.05));
+    border: 1px solid rgba(124,58,237,0.2);
+    border-radius: 12px;
+    padding: 16px 20px;
+    margin: 16px 0;
+  }
+
+  .pro-tip-label {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    color: var(--accent2);
+    font-family: 'IBM Plex Mono', monospace;
+    margin-bottom: 6px;
+  }
+
+  .pro-tip p {
+    font-size: 13px;
+    color: var(--text-dim);
+  }
+
+  /* Inline code */
+  .ic {
+    background: rgba(0,212,255,0.08);
+    border: 1px solid rgba(0,212,255,0.15);
+    border-radius: 4px;
+    padding: 1px 6px;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 12px;
+    color: var(--accent);
+  }
+
+  .section-label {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--accent);
+    font-family: 'IBM Plex Mono', monospace;
+    margin-bottom: 8px;
+  }
+
+  .pros-cons {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    margin-top: 16px;
+  }
+
+  @media (max-width: 600px) {
+    .pros-cons { grid-template-columns: 1fr; }
+  }
+
+  .pros, .cons {
+    background: var(--surface);
+    border-radius: 12px;
+    padding: 16px;
+  }
+
+  .pros { border: 1px solid rgba(16,185,129,0.2); }
+  .cons { border: 1px solid rgba(239,68,68,0.2); }
+
+  .pros-title { color: var(--green); font-size: 13px; font-weight: 600; margin-bottom: 10px; }
+  .cons-title { color: var(--danger); font-size: 13px; font-weight: 600; margin-bottom: 10px; }
+
+  .pros ul, .cons ul { list-style: none; display: flex; flex-direction: column; gap: 6px; }
+  .pros li, .cons li { font-size: 13px; color: var(--text-muted); display: flex; gap: 8px; }
+  .pros li::before { content: '+'; color: var(--green); font-weight: 700; flex-shrink: 0; }
+  .cons li::before { content: '−'; color: var(--danger); font-weight: 700; flex-shrink: 0; }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <!-- Hero -->
+  <div class="hero">
+    <div class="hero-badge">Community Guide · Windows 11 · June 2026</div>
+    <h1>วิธีเชื่อม Claude<br>กับ TradingView</h1>
+    <p class="hero-sub">คู่มือฉบับสมบูรณ์ เขียนสำหรับผู้เริ่มต้น ไม่ต้องมีพื้นฐานด้านโปรแกรมมิ่ง</p>
+    <div class="hero-meta">
+      <div class="meta-tag">🕐 <span>ใช้เวลาประมาณ 15 นาที</span></div>
+      <div class="meta-tag">💻 <span>Windows 11</span></div>
+      <div class="meta-tag">🆓 <span>ไม่มีค่าใช้จ่ายเพิ่ม</span></div>
+    </div>
+  </div>
+
+  <!-- Method overview -->
+  <div class="section-label">เลือกวิธีที่เหมาะกับคุณ</div>
+  <div class="method-grid">
+    <div class="method-card recommended">
+      <div class="method-icon icon-blue">📡</div>
+      <h3>วิธีที่ 1 — TradingView MCP</h3>
+      <p>ดูราคา, backtest กลยุทธ์, สแกนหุ้น และวิเคราะห์ sentiment ผ่าน Claude Desktop</p>
+      <div class="difficulty easy">✦ ง่าย · แนะนำสำหรับมือใหม่</div>
+    </div>
+    <div class="method-card">
+      <div class="method-icon icon-purple">🖥️</div>
+      <h3>วิธีที่ 2 — Claude Code + CDP</h3>
+      <p>ควบคุม TradingView จริง วาด chart, เขียน Pine Script, จัดการ watchlist อัตโนมัติ</p>
+      <div class="difficulty medium">◈ ปานกลาง · ต้องมี subscription</div>
+    </div>
+  </div>
+
+  <div class="alert alert-info">
+    <span class="alert-icon">💡</span>
+    <span>คู่มือนี้จะสอน <strong>วิธีที่ 1</strong> เป็นหลัก เพราะง่าย เสถียร และเหมาะกับผู้เริ่มต้นที่สุด</span>
+  </div>
+
+  <!-- Pros/Cons -->
+  <div class="divider"></div>
+  <div class="section-label">ข้อดีและข้อควรรู้</div>
+  <div class="pros-cons">
+    <div class="pros">
+      <div class="pros-title">✦ ข้อดี</div>
+      <ul>
+        <li>ไม่ต้องรู้ code ก็ใช้ได้</li>
+        <li>ถามภาษาพูดได้เลย</li>
+        <li>ประหยัดเวลาวิเคราะห์</li>
+        <li>ไม่มีค่าใช้จ่ายเพิ่ม</li>
+        <li>ตั้งค่าครั้งเดียวใช้ได้ตลอด</li>
+      </ul>
+    </div>
+    <div class="cons">
+      <div class="cons-title">◈ ข้อควรระวัง</div>
+      <ul>
+        <li>ราคาอาจมี delay เล็กน้อย</li>
+        <li>AI อาจวิเคราะห์ผิดได้</li>
+        <li>ต้องตัดสินใจลงทุนเองเสมอ</li>
+        <li>ต้องมี internet ตลอดเวลา</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- GUIDE START -->
+  <div class="divider"></div>
+  <div style="text-align:center; margin-bottom: 32px;">
+    <div class="section-label" style="justify-content: center; display: flex;">ขั้นตอนการติดตั้ง — วิธีที่ 1</div>
+    <p style="color: var(--text-muted); font-size: 14px; margin-top: 8px;">ทั้งหมด 4 phases · ใช้เวลาประมาณ 15 นาที</p>
+  </div>
+
+  <!-- Phase 1 -->
+  <div class="phase">
+    <div class="phase-header">
+      <div class="phase-title">
+        <span class="phase-icon">⚙️</span>
+        <span class="phase-name">Phase 1 — ติดตั้ง uv (ตัวจัดการ package)</span>
+      </div>
+      <span class="phase-time">~5 นาที</span>
+    </div>
+    <div class="phase-body">
+
+      <div class="alert alert-info" style="margin-bottom: 20px;">
+        <span class="alert-icon">ℹ️</span>
+        <span><strong>uv</strong> คือโปรแกรมช่วยติดตั้ง tool ต่างๆ บน Windows คล้ายกับ App Store แต่ทำงานผ่าน PowerShell</span>
+      </div>
+
+      <div class="step">
+        <div class="step-num">1</div>
+        <div class="step-content">
+          <div class="step-title">เปิด PowerShell แบบ Administrator</div>
+          <div class="step-desc">กด <span class="ic">Windows + S</span> → พิมพ์ <span class="ic">PowerShell</span> → คลิกขวา → เลือก <strong>"Run as administrator"</strong></div>
+          <div class="alert alert-warn">
+            <span class="alert-icon">⚠️</span>
+            <span>ต้องเปิดแบบ Administrator เท่านั้น ถ้าเปิดแบบปกติจะติดตั้งไม่ได้</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="step">
+        <div class="step-num">2</div>
+        <div class="step-content">
+          <div class="step-title">รันคำสั่งติดตั้ง uv</div>
+          <div class="step-desc">Copy คำสั่งด้านล่างทั้งหมด แล้ววางใน PowerShell แล้วกด Enter</div>
+          <div class="code-block">
+            <div class="code-header">
+              <span class="code-lang">PowerShell</span>
+              <button class="copy-btn" onclick="copyCode(this)">copy</button>
+            </div>
+            <code>powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"</code>
+          </div>
+          <div class="step-desc" style="margin-top: 8px;">รอจนขึ้นข้อความว่าติดตั้งสำเร็จ (ประมาณ 1-2 นาที)</div>
+        </div>
+      </div>
+
+      <div class="step">
+        <div class="step-num">3</div>
+        <div class="step-content">
+          <div class="step-title">Reload PATH</div>
+          <div class="step-desc">เพื่อให้ Windows รู้จัก uv ที่เพิ่งติดตั้ง แทน <span class="ic">ชื่อUser</span> ด้วยชื่อ Windows ของคุณ</div>
+          <div class="code-block">
+            <div class="code-header">
+              <span class="code-lang">PowerShell</span>
+              <button class="copy-btn" onclick="copyCode(this)">copy</button>
+            </div>
+            <code>$env:Path = "C:\Users\<span class="highlight">ชื่อUser</span>\.local\bin;$env:Path"</code>
+          </div>
+          <div class="pro-tip">
+            <div class="pro-tip-label">💡 วิธีดูชื่อ User ของตัวเอง</div>
+            <p>เปิด PowerShell แล้วพิมพ์ <span class="ic">echo $env:USERNAME</span> แล้วกด Enter จะได้ชื่อ user ของคุณ</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="step">
+        <div class="step-num">4</div>
+        <div class="step-content">
+          <div class="step-title">ตรวจสอบว่าติดตั้งสำเร็จ</div>
+          <div class="code-block">
+            <div class="code-header">
+              <span class="code-lang">PowerShell</span>
+              <button class="copy-btn" onclick="copyCode(this)">copy</button>
+            </div>
+            <code>uvx --version</code>
+          </div>
+          <div class="alert alert-success" style="margin-top: 8px;">
+            <span class="alert-icon">✅</span>
+            <span>ถ้าขึ้นเลข version เช่น <span class="ic">0.5.x</span> แสดงว่าสำเร็จ ไปขั้นตอนถัดไปได้เลย</span>
+          </div>
+          <div class="alert alert-danger" style="margin-top: 8px;">
+            <span class="alert-icon">❌</span>
+            <span>ถ้าขึ้น error ให้ลอง restart PowerShell แล้วทำ Step 3 ใหม่อีกครั้ง</span>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Phase 2 -->
+  <div class="phase">
+    <div class="phase-header">
+      <div class="phase-title">
+        <span class="phase-icon">📦</span>
+        <span class="phase-name">Phase 2 — ติดตั้ง TradingView MCP Package</span>
+      </div>
+      <span class="phase-time">~3 นาที</span>
+    </div>
+    <div class="phase-body">
+
+      <div class="step">
+        <div class="step-num">5</div>
+        <div class="step-content">
+          <div class="step-title">รันคำสั่งติดตั้ง package</div>
+          <div class="step-desc">ใน PowerShell เดิม รันคำสั่งนี้</div>
+          <div class="code-block">
+            <div class="code-header">
+              <span class="code-lang">PowerShell</span>
+              <button class="copy-btn" onclick="copyCode(this)">copy</button>
+            </div>
+            <code>uv tool install --python 3.13 tradingview-mcp-server</code>
+          </div>
+          <div class="step-desc" style="margin-top: 8px;">รอจนติดตั้งเสร็จ อาจใช้เวลา 2-3 นาที ขึ้นอยู่กับความเร็ว internet</div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Phase 3 -->
+  <div class="phase">
+    <div class="phase-header">
+      <div class="phase-title">
+        <span class="phase-icon">🔧</span>
+        <span class="phase-name">Phase 3 — แก้ไข Config ของ Claude Desktop</span>
+      </div>
+      <span class="phase-time">~5 นาที</span>
+    </div>
+    <div class="phase-body">
+
+      <div class="step">
+        <div class="step-num">6</div>
+        <div class="step-content">
+          <div class="step-title">เปิดไฟล์ Config</div>
+          <div class="step-desc">เปิด Claude Desktop → คลิก <strong>Settings</strong> → เลือก <strong>Developer</strong> → กด <strong>"Edit Config"</strong></div>
+          <div class="alert alert-info">
+            <span class="alert-icon">ℹ️</span>
+            <span>ถ้าหาไม่เจอ ลองไปที่โฟลเดอร์นี้โดยตรง: <span class="ic">C:\Users\ชื่อUser\AppData\Local\Packages\Claude_...\LocalCache\Roaming\Claude\</span></span>
+          </div>
+        </div>
+      </div>
+
+      <div class="step">
+        <div class="step-num">7</div>
+        <div class="step-content">
+          <div class="step-title">แก้ไขไฟล์ <span class="ic">claude_desktop_config.json</span></div>
+          <div class="step-desc">ลบเนื้อหาเดิมออกทั้งหมด แล้ววาง code ด้านล่างนี้แทน โดยแทน <span class="ic">ชื่อUser</span> ด้วยชื่อ Windows ของคุณ</div>
+          <div class="code-block">
+            <div class="code-header">
+              <span class="code-lang">JSON</span>
+              <button class="copy-btn" onclick="copyCode(this)">copy</button>
+            </div>
+            <code>{
+  <span class="string">"mcpServers"</span>: {
+    <span class="string">"tradingview"</span>: {
+      <span class="string">"command"</span>: <span class="string">"C:\\Users\\<span class="highlight">ชื่อUser</span>\\.local\\bin\\uvx.exe"</span>,
+      <span class="string">"args"</span>: [
+        <span class="string">"--python"</span>, <span class="string">"3.13"</span>,
+        <span class="string">"--from"</span>, <span class="string">"tradingview-mcp-server"</span>,
+        <span class="string">"tradingview-mcp"</span>
+      ]
+    }
+  }
+}</code>
+          </div>
+          <div class="alert alert-warn" style="margin-top: 8px;">
+            <span class="alert-icon">⚠️</span>
+            <span>ต้องใช้ <strong>backslash คู่</strong> <span class="ic">\\</span> ในไฟล์ JSON เสมอ ห้ามใช้ <span class="ic">\</span> เดี่ยว</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="step">
+        <div class="step-num">8</div>
+        <div class="step-content">
+          <div class="step-title">Save ไฟล์</div>
+          <div class="step-desc">กด <span class="ic">Ctrl + S</span> แล้วปิด Notepad</div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Phase 4 -->
+  <div class="phase">
+    <div class="phase-header">
+      <div class="phase-title">
+        <span class="phase-icon">🚀</span>
+        <span class="phase-name">Phase 4 — Restart และทดสอบ</span>
+      </div>
+      <span class="phase-time">~2 นาที</span>
+    </div>
+    <div class="phase-body">
+
+      <div class="step">
+        <div class="step-num">9</div>
+        <div class="step-content">
+          <div class="step-title">Restart Claude Desktop</div>
+          <div class="step-desc">มองหาไอคอน Claude ที่ <strong>System Tray</strong> (มุมขวาล่างของหน้าจอ) → คลิกขวา → เลือก <strong>Quit</strong> → เปิดใหม่</div>
+          <div class="alert alert-warn">
+            <span class="alert-icon">⚠️</span>
+            <span>ต้องปิดจาก System Tray เท่านั้น ถ้ากด X แค่อย่างเดียวโปรแกรมยังทำงานอยู่</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="step">
+        <div class="step-num">10</div>
+        <div class="step-content">
+          <div class="step-title">ตรวจสอบสถานะ</div>
+          <div class="step-desc">เปิด Claude Desktop → Settings → Developer</div>
+          <div class="alert alert-success">
+            <span class="alert-icon">✅</span>
+            <span>ต้องเห็น <strong>tradingview: running</strong> สีเขียว แสดงว่าเชื่อมต่อสำเร็จแล้ว!</span>
+          </div>
+          <div class="alert alert-danger" style="margin-top: 8px;">
+            <span class="alert-icon">❌</span>
+            <span>ถ้าขึ้น error ให้ตรวจสอบ path ในไฟล์ config ว่าชื่อ user ถูกต้องไหม</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="step">
+        <div class="step-num">11</div>
+        <div class="step-content">
+          <div class="step-title">ทดลองใช้งาน!</div>
+          <div class="step-desc">พิมพ์ใน Claude ได้เลย ตัวอย่าง prompt ที่ใช้ได้:</div>
+          <div class="prompt-grid">
+            <div class="prompt-item">Give me a market snapshot right now</div>
+            <div class="prompt-item">Backtest RSI strategy on BTC-USD for 1 year</div>
+            <div class="prompt-item">Screen for oversold crypto on Binance</div>
+            <div class="prompt-item">Analyze XAUUSD with sentiment and news</div>
+            <div class="prompt-item">Compare all 6 strategies on AAPL</div>
+            <div class="prompt-item">วิเคราะห์ทองคำตอนนี้ให้หน่อย</div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Summary -->
+  <div class="divider"></div>
+  <div class="section-label">สรุปเวลารวม</div>
+  <div class="phase" style="margin-top: 12px;">
+    <table class="summary-table">
+      <thead>
+        <tr>
+          <th>Phase</th>
+          <th>รายละเอียด</th>
+          <th>เวลา</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Phase 1</td>
+          <td>ติดตั้ง uv</td>
+          <td>~5 นาที</td>
+        </tr>
+        <tr>
+          <td>Phase 2</td>
+          <td>ติดตั้ง TradingView MCP Package</td>
+          <td>~3 นาที</td>
+        </tr>
+        <tr>
+          <td>Phase 3</td>
+          <td>แก้ไข Config</td>
+          <td>~5 นาที</td>
+        </tr>
+        <tr>
+          <td>Phase 4</td>
+          <td>Restart และทดสอบ</td>
+          <td>~2 นาที</td>
+        </tr>
+        <tr>
+          <td colspan="2"><strong>รวมทั้งหมด</strong></td>
+          <td><strong>~15 นาที</strong></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Troubleshooting -->
+  <div class="divider"></div>
+  <div class="section-label">🔧 ปัญหาที่พบบ่อย</div>
+  <div style="display: flex; flex-direction: column; gap: 12px; margin-top: 12px;">
+    <div class="alert alert-warn">
+      <div>
+        <strong>uvx ไม่รู้จัก / command not found</strong><br>
+        <span style="font-size: 13px;">ลอง reload PATH ใน Step 3 อีกครั้ง หรือ restart PowerShell แล้วลองใหม่</span>
+      </div>
+    </div>
+    <div class="alert alert-warn">
+      <div>
+        <strong>tradingview ไม่ขึ้นสีเขียวใน Settings</strong><br>
+        <span style="font-size: 13px;">ตรวจสอบไฟล์ JSON ว่าชื่อ user ถูกต้อง และ backslash เป็น \\ ทุกอัน</span>
+      </div>
+    </div>
+    <div class="alert alert-warn">
+      <div>
+        <strong>Claude ตอบว่าไม่มีข้อมูล</strong><br>
+        <span style="font-size: 13px;">ลอง restart Claude Desktop อีกครั้ง และตรวจสอบว่า internet เชื่อมต่ออยู่</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Sources -->
+  <div class="divider"></div>
+  <div class="section-label">แหล่งข้อมูล</div>
+  <div style="display: flex; flex-direction: column; gap: 8px; margin-top: 12px;">
+    <div style="font-size: 13px; color: var(--text-muted);">📦 TradingView MCP Package: <a href="https://github.com/atilaahmettaner/tradingview-mcp" style="color: var(--accent); text-decoration: none;">github.com/atilaahmettaner/tradingview-mcp</a></div>
+    <div style="font-size: 13px; color: var(--text-muted);">🔧 uv installer: <a href="https://astral.sh/uv" style="color: var(--accent); text-decoration: none;">astral.sh/uv</a></div>
+  </div>
+
+  <!-- Footer -->
+  <div class="footer">
+    <p>เขียนจากประสบการณ์จริง · Windows 11 · Claude Desktop Pro · June 2026</p>
+    <div class="tag-row">
+      <span class="tag">claude</span>
+      <span class="tag">tradingview</span>
+      <span class="tag">mcp</span>
+      <span class="tag">windows11</span>
+      <span class="tag">trading</span>
+      <span class="tag">community-guide</span>
+    </div>
+    <p style="margin-top: 16px; font-size: 12px; color: var(--text-muted);">⚠️ คู่มือนี้เป็นข้อมูลทางการศึกษาเท่านั้น ไม่ใช่คำแนะนำทางการเงิน โปรดตัดสินใจลงทุนด้วยตัวเองเสมอ</p>
+  </div>
+
+</div>
+
+<script>
+function copyCode(btn) {
+  const block = btn.closest('.code-block');
+  const code = block.querySelector('code').innerText;
+  navigator.clipboard.writeText(code).then(() => {
+    btn.textContent = 'copied!';
+    btn.style.color = '#10b981';
+    setTimeout(() => {
+      btn.textContent = 'copy';
+      btn.style.color = '';
+    }, 2000);
+  });
+}
+</script>
+</body>
+</html>
